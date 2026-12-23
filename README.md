@@ -4,6 +4,8 @@ After a first visit to an online shop, will this visitor come back and buy withi
 
 This project turns the public [Google Merchandise Store sample](https://support.google.com/analytics/answer/7586738) (August 2016 to August 2017) into a small data warehouse on BigQuery, trains a model on it, and serves the prediction from an API.
 
+**Live API:** https://return-buyer.onrender.com (free Render instance, so the first request after a quiet spell can take up to a minute)
+
 **Result:** the model ranks returning buyers with a ROC AUC of 0.91 on visitors it had never seen. The 6% it scored highest include 56% of everyone who came back to buy.
 
 ## How it fits together
@@ -19,7 +21,7 @@ flowchart LR
   C --> H[visitor_features]
   H --> I[Logistic regression]
   H --> J[Boosted tree]
-  I -->|export_model.py| K[API]
+  I -->|export_model.py| K[API on Render]
   G --> L[Looker Studio]
 ```
 
@@ -71,7 +73,7 @@ The API uses the logistic regression. It scores as well as the boosted tree and 
 Send what a visitor did on their first visit to `POST /predict`:
 
 ```bash
-curl -s localhost:8080/predict -H 'content-type: application/json' -d '{
+curl -s https://return-buyer.onrender.com/predict -H 'content-type: application/json' -d '{
   "pageviews": 14, "seconds_on_site": 620, "product_views": 4, "add_to_carts": 1,
   "channel": "Referral", "device": "desktop", "operating_system": "Macintosh", "country": "United States"
 }'
