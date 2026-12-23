@@ -32,14 +32,15 @@ class Visit(BaseModel):
     bought: bool = Field(False, description="Did they already buy on this visit?")
     channel: str = Field(max_length=100, examples=["Organic Search"])
     device: Literal["desktop", "mobile", "tablet"] = "desktop"
-    operating_system: str = Field("unknown", max_length=100, examples=["Macintosh"])
+    operating_system: str = Field("(not set)", max_length=100, examples=["Macintosh"])
     country: str = Field(max_length=100, examples=["United States"])
 
 
 class Prediction(BaseModel):
     probability: float
-    likely_to_return: bool = Field(
-        description="True when the score is in the top 5% of the visitors used for training"
+    top_5_percent: bool = Field(
+        description="True when the score would be in the top 5% of the visitors used for training. "
+        "Few visitors return, so even these have only a small chance of buying."
     )
 
 
@@ -58,4 +59,4 @@ def predict(visit: Visit) -> Prediction:
     if model is None:
         raise HTTPException(503, "No model yet. Run export_model.py first.")
     score = probability(model, features_from_visit(visit.model_dump(), model))
-    return Prediction(probability=round(score, 6), likely_to_return=score >= model["threshold"])
+    return Prediction(probability=round(score, 6), top_5_percent=score >= model["threshold"])

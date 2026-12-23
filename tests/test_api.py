@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import main
-from api.scoring import CATEGORIES, NUMBERS, probability
+from api.scoring import CATEGORIES, FALLBACKS, NUMBERS, probability
 from export_model import biggest_difference, build_model
 from load_raw import CREATE_TABLE, FIRST_DAY, LAST_DAY, day_number
 from scan_test import saving_percent
@@ -22,9 +22,11 @@ VISIT = {
 WEIGHT_ROWS = [
     {"processed_input": "__INTERCEPT__", "weight": -5.0, "category_weights": []},
     *({"processed_input": n, "weight": 0.5, "category_weights": []} for n in NUMBERS),
-    {"processed_input": "channel", "weight": None, "category_weights": [{"category": "Referral", "weight": 0.7}]},
+    {"processed_input": "channel", "weight": None, "category_weights": [
+        {"category": "Referral", "weight": 0.7}, {"category": "(Other)", "weight": -0.4}]},
     {"processed_input": "device", "weight": None, "category_weights": [{"category": "desktop", "weight": 0.3}]},
-    {"processed_input": "operating_system", "weight": None, "category_weights": [{"category": "Macintosh", "weight": 0.2}]},
+    {"processed_input": "operating_system", "weight": None, "category_weights": [
+        {"category": "Macintosh", "weight": 0.2}, {"category": "(not set)", "weight": -0.3}]},
     {"processed_input": "country", "weight": None, "category_weights": [
         {"category": "United States", "weight": 0.4}, {"category": "Other", "weight": -0.6}]},
 ]
@@ -42,17 +44,25 @@ def test_predict_matches_the_sum_done_by_hand(client):
     expected = 1 / (1 + math.exp(-(-5 + 0.5 * logs + 0.7 + 0.3 + 0.2 + 0.4)))
     body = client.post("/predict", json=VISIT).json()
     assert body["probability"] == pytest.approx(expected, abs=1e-6)
-    assert body["likely_to_return"] is True
+    assert body["top_5_percent"] is True
 
 
-def test_unlisted_country_is_scored_as_other(client):
-    def score(country):
-        return client.post("/predict", json=VISIT | {"country": country}).json()["probability"]
-    assert score("Iceland") == score("Other") < score("United States")
+@pytest.mark.parametrize("name, fallback", FALLBACKS.items())
+def test_unfamiliar_value_uses_the_fallback(client, name, fallback):
+    def score(value):
+        return client.post("/predict", json=VISIT | {name: value}).json()["probability"]
+    assert score("never seen before") == score(fallback) < score(VISIT[name])
 
 
-def test_unknown_channel_still_gets_a_score(client):
-    assert client.post("/predict", json=VISIT | {"channel": "Carrier pigeon"}).status_code == 200
+def test_the_real_model_gives_sensible_scores():
+    client = TestClient(main.app)
+    keen = client.post("/predict", json=VISIT).json()
+    left_at_once = client.post("/predict", json=VISIT | {
+        "pageviews": 1, "seconds_on_site": 0, "product_views": 0, "add_to_carts": 0,
+        "channel": "Social", "country": "never seen before", "operating_system": "never seen before",
+    }).json()
+    assert keen["top_5_percent"] and not left_at_once["top_5_percent"]
+    assert left_at_once["probability"] < 0.005 < keen["probability"] < 0.5
 
 
 @pytest.mark.parametrize("bad", [{"pageviews": -1}, {"device": "fridge"}, {"country": None}])

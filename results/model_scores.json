@@ -1,0 +1,20 @@
+[
+  {
+    "buyer_rate": "0.007614450812936223", 
+    "model": "boosted tree", 
+    "precision_top5": "0.07022521723709878", 
+    "recall_top5": "0.5409836065573771", 
+    "roc_auc": "0.9116893106893107", 
+    "test_visitors": "96133", 
+    "threshold": "0.03055788017809391"
+  }, 
+  {
+    "buyer_rate": "0.007614450812936214", 
+    "model": "logistic regression", 
+    "precision_top5": "0.07101927417954507", 
+    "recall_top5": "0.5587431693989071", 
+    "roc_auc": "0.9135444555444555", 
+    "test_visitors": "96133", 
+    "threshold": "0.020804195569955365"
+  }
+]

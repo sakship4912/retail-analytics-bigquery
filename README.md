@@ -54,6 +54,8 @@ The saving comes mostly from partitioning: the query needs 7 of the 366 days, wh
 
 Only 0.76% of the test visitors came back to buy, so plain accuracy would look good even for a model that always says no. A precision of 7.1% is low in itself, but about 9 times better than picking visitors at random.
 
+The three questions in [sql/07_analysis.sql](sql/07_analysis.sql) are answered in [results/analysis.txt](results/analysis.txt). For example, visitors who first arrived through a referral spent $9.17 each on average, against $0.02 for those from social media.
+
 The API uses the logistic regression. It scores as well as the boosted tree and is much easier to explain.
 
 ## Design choices
@@ -63,6 +65,27 @@ The API uses the logistic regression. It scores as well as the boosted tree and 
 - **Visits past midnight.** Google Analytics stores them as two rows. `fct_sessions` joins them into one.
 - **No leaks.** The model sees only the first visit. It trains on visitors before May 2017 and is tested on May and June. Later visitors are left out because the data ends before their 30 days are up.
 - **An API with no database behind it.** A logistic regression is a list of weights, so `export_model.py` saves them to a file after checking that they give the same scores as BigQuery. Strangers using the public link can't run up a BigQuery bill.
+
+## The API
+
+Send what a visitor did on their first visit to `POST /predict`:
+
+```bash
+curl -s localhost:8080/predict -H 'content-type: application/json' -d '{
+  "pageviews": 14, "seconds_on_site": 620, "product_views": 4, "add_to_carts": 1,
+  "channel": "Referral", "device": "desktop", "operating_system": "Macintosh", "country": "United States"
+}'
+```
+
+```json
+{"probability":0.095692,"top_5_percent":true}
+```
+
+To start it on your own computer:
+
+```bash
+docker build -t return-buyer . && docker run -p 8080:8080 return-buyer
+```
 
 ## Run it
 
