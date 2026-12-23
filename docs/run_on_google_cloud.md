@@ -6,10 +6,11 @@ This part fits the free [BigQuery sandbox](https://docs.cloud.google.com/bigquer
 
 1. Create a project at [console.cloud.google.com/projectcreate](https://console.cloud.google.com/projectcreate). Do not link billing. Copy the project ID.
 2. Open [Cloud Shell](https://shell.cloud.google.com).
-3. Get this repository into Cloud Shell. If it is public, clone it. If not, choose Upload from the Cloud Shell menu and unzip it.
-4. Inside its folder, run this with your own project ID:
+3. Paste this with your own project ID:
 
 ```bash
+git clone https://github.com/sakship4912/retail-analytics-bigquery
+cd retail-analytics-bigquery
 bash run_all.sh YOUR_PROJECT_ID
 ```
 
