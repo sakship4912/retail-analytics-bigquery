@@ -1,0 +1,98 @@
+== 07_analysis.sql
+SELECT p.product_name, SUM(i.quantity) AS units, ROUND(SUM(i.revenue), 2) AS revenue
+FROM shop.fct_order_items AS i
+JOIN shop.dim_product AS p ON p.product_sku = i.product_sku
+JOIN shop.dim_date AS d ON d.date_key = i.date_key
+WHERE d.is_weekend
+GROUP BY p.product_name
+ORDER BY revenue DESC
+LIMIT 10; -- at [4:1]
++------------------------------------------------------+-------+---------+
+|                     product_name                     | units | revenue |
++------------------------------------------------------+-------+---------+
+| Google Men's  Zip Hoodie                             |    89 | 4495.86 |
+| Google Men's 100% Cotton Short Sleeve Hero Tee Black |   189 | 3219.61 |
+| Google 22 oz Water Bottle                            |   897 | 2597.22 |
+| Sport Bag                                            |   502 |  2455.9 |
+| 26 oz Double Wall Insulated Bottle                   |   105 | 2356.17 |
+| Google Men's 100% Cotton Short Sleeve Hero Tee White |   134 |  2273.7 |
+| Google Sunglasses                                    |   619 | 2238.58 |
+| Google Women's Fleece Hoodie                         |    40 | 1993.23 |
+| Google Alpine Style Backpack                         |    24 | 1985.86 |
+| Waterproof Backpack                                  |    21 |  1923.0 |
++------------------------------------------------------+-------+---------+
+SELECT
+  v.first_channel,
+  COUNT(DISTINCT v.visitor_id) AS visitors,
+  ROUND(SUM(s.revenue), 2) AS revenue,
+  ROUND(SUM(s.revenue) / COUNT(DISTINCT v.visitor_id), 2) AS revenue_per_visitor
+FROM shop.fct_sessions AS s
+JOIN shop.dim_visitor AS v ON v.visitor_id = s.visitor_id
+GROUP BY v.first_channel
+ORDER BY revenue_per_visitor DESC; -- at [14:1]
++----------------+----------+-----------+---------------------+
+| first_channel  | visitors |  revenue  | revenue_per_visitor |
++----------------+----------+-----------+---------------------+
+| Referral       |    58420 | 535682.04 |                9.17 |
+| Display        |     2075 |  18109.52 |                8.73 |
+| Direct         |   109472 | 532600.74 |                4.87 |
+| Paid Search    |    16104 |   43663.1 |                2.71 |
+| Organic Search |   304681 | 405851.49 |                1.33 |
+| (Other)        |       27 |      9.99 |                0.37 |
+| Affiliates     |    12536 |    629.66 |                0.05 |
+| Social         |   210852 |    3524.7 |                0.02 |
++----------------+----------+-----------+---------------------+
+SELECT
+  d.year,
+  d.month,
+  s.device,
+  COUNT(*) AS visits,
+  ROUND(100 * COUNTIF(s.orders > 0) / COUNT(*), 2) AS conversion_percent,
+  ROUND(SUM(s.revenue), 2) AS revenue
+FROM shop.fct_sessions AS s
+JOIN shop.dim_date AS d ON d.date_key = s.date_key
+GROUP BY d.year, d.month, s.device
+ORDER BY d.year, d.month, s.device; -- at [25:1]
++------+-------+---------+--------+--------------------+-----------+
+| year | month | device  | visits | conversion_percent |  revenue  |
++------+-------+---------+--------+--------------------+-----------+
+| 2016 |     8 | desktop |  60712 |               1.76 | 150615.56 |
+| 2016 |     8 | mobile  |  12067 |               0.45 |   2127.69 |
+| 2016 |     8 | tablet  |   1898 |               1.11 |   1923.31 |
+| 2016 |     9 | desktop |  56999 |               1.42 | 123641.28 |
+| 2016 |     9 | mobile  |  11977 |               0.43 |   1937.17 |
+| 2016 |     9 | tablet  |   1969 |               0.51 |    452.79 |
+| 2016 |    10 | desktop |  79930 |               0.99 | 106501.69 |
+| 2016 |    10 | mobile  |  15099 |               0.46 |   6171.38 |
+| 2016 |    10 | tablet  |   2397 |                0.5 |     656.0 |
+| 2016 |    11 | desktop |  95446 |               0.87 |  112454.4 |
+| 2016 |    11 | mobile  |  15899 |               0.44 |   5793.65 |
+| 2016 |    11 | tablet  |   2562 |               0.78 |    765.82 |
+| 2016 |    12 | desktop |  56385 |               2.23 | 146884.44 |
+| 2016 |    12 | mobile  |  19576 |               0.55 |   5918.79 |
+| 2016 |    12 | tablet  |   3089 |                1.0 |    1754.7 |
+| 2017 |     1 | desktop |  43570 |               1.41 |  91206.32 |
+| 2017 |     1 | mobile  |  18322 |                0.4 |   6204.25 |
+| 2017 |     1 | tablet  |   2739 |               0.33 |    467.22 |
+| 2017 |     2 | desktop |  43296 |               1.47 | 105099.92 |
+| 2017 |     2 | mobile  |  16455 |               0.38 |   3346.74 |
+| 2017 |     2 | tablet  |   2399 |               0.29 |    309.86 |
+| 2017 |     3 | desktop |  49001 |               1.67 | 127866.37 |
+| 2017 |     3 | mobile  |  18277 |               0.34 |   2943.98 |
+| 2017 |     3 | tablet  |   2584 |               0.19 |    153.92 |
+| 2017 |     4 | desktop |  44928 |               1.88 | 155912.63 |
+| 2017 |     4 | mobile  |  19609 |               0.36 |   2403.41 |
+| 2017 |     4 | tablet  |   2534 |               0.59 |    472.76 |
+| 2017 |     5 | desktop |  44326 |               2.33 | 117278.88 |
+| 2017 |     5 | mobile  |  18513 |               0.39 |   3594.36 |
+| 2017 |     5 | tablet  |   2433 |               0.41 |    838.24 |
+| 2017 |     6 | desktop |  41955 |               2.06 | 117413.92 |
+| 2017 |     6 | mobile  |  18931 |               0.35 |    3023.0 |
+| 2017 |     6 | tablet  |   2615 |               0.57 |   1132.57 |
+| 2017 |     7 | desktop |  45524 |               2.03 | 117700.02 |
+| 2017 |     7 | mobile  |  23080 |                0.4 |   6305.11 |
+| 2017 |     7 | tablet  |   3104 |               0.42 |    494.15 |
+| 2017 |     8 | desktop |   1742 |               2.35 |   8288.66 |
+| 2017 |     8 | mobile  |    725 |               0.28 |     16.28 |
+| 2017 |     8 | tablet  |     88 |                0.0 |       0.0 |
++------+-------+---------+--------+--------------------+-----------+

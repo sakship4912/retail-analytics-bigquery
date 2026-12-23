@@ -26,7 +26,7 @@ Things to know:
 
 The API is one Docker container and needs no Google access.
 
-**Render, free and without a card:** choose New, then Web Service, pick this repository, and keep Docker as the language and Free as the plan.
+**Render's free plan:** open [this link](https://render.com/deploy?repo=https://github.com/sakship4912/retail-analytics-bigquery), sign in and choose Apply. The settings come from `render.yaml`.
 
 **Cloud Run, needs an active billing account:**
 

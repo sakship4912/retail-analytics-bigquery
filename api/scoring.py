@@ -12,10 +12,18 @@ NUMBERS = [
 ]
 CATEGORIES = ["channel", "device", "operating_system", "country"]
 
+# What the training data calls a value it can't place. Sending an unfamiliar value
+# straight to the model would add nothing to the sum, while every known value takes
+# something away, so the score would come out far too high.
+FALLBACKS = {"channel": "(Other)", "operating_system": "(not set)", "country": "Other"}
+
 
 def features_from_visit(visit, model):
-    """Prepare one visit exactly as sql/03_features.sql does."""
-    known_countries = model["categories"]["country"]
+    """Prepare one visit as sql/03_features.sql does."""
+    def known(name):
+        value = visit[name]
+        return value if value in model["categories"][name] else FALLBACKS[name]
+
     return {
         "log_pageviews": math.log1p(visit["pageviews"]),
         "log_seconds_on_site": math.log1p(visit["seconds_on_site"]),
@@ -23,10 +31,10 @@ def features_from_visit(visit, model):
         "log_add_to_carts": math.log1p(visit["add_to_carts"]),
         "reached_checkout": int(visit["reached_checkout"]),
         "bought_first_visit": int(visit["bought"]),
-        "channel": visit["channel"],
+        "channel": known("channel"),
         "device": visit["device"],
-        "operating_system": visit["operating_system"],
-        "country": visit["country"] if visit["country"] in known_countries else "Other",
+        "operating_system": known("operating_system"),
+        "country": known("country"),
     }
 
 
