@@ -17,13 +17,16 @@ SOURCE = "bigquery-public-data.google_analytics_sample"
 FIRST_DAY = date(2016, 8, 1)
 LAST_DAY = date(2017, 8, 1)
 
-# The table is partitioned on date_key, a whole number such as 20170801, and not
-# on a DATE column. The free BigQuery sandbox deletes DATE partitions that are
+# The table is partitioned on day_number (1 August 2016 is day 1, 1 August 2017 is
+# day 366) and not on a DATE column. The free BigQuery sandbox deletes DATE partitions that are
 # more than 60 days old, which would be all of this data. Integer partitions
-# have no expiry of their own, and queries skip them in the same way.
+# have no expiry of their own, and queries skip them in the same way. date_key, such
+# as 20170801, would not work: BigQuery counts the unused numbers between the days
+# too, and allows at most 10,000 partitions.
 CREATE_TABLE = """
 CREATE TABLE IF NOT EXISTS `{table}` (
-  date_key INT64 NOT NULL,
+  day_number INT64,
+  date_key INT64,
   visit_date DATE,
   visitor_id STRING,
   visit_id INT64,
@@ -52,13 +55,14 @@ CREATE TABLE IF NOT EXISTS `{table}` (
     revenue_micros INT64
   >>
 )
-PARTITION BY RANGE_BUCKET(date_key, GENERATE_ARRAY(20160801, 20170802, 1))
+PARTITION BY RANGE_BUCKET(day_number, GENERATE_ARRAY(1, 367, 1))
 """
 
 # In Google Analytics, action_type 2 is a product page view, 3 is add to cart,
 # 5 is a checkout step and 6 is a completed purchase.
 SELECT_DAY = """
 SELECT
+  {day_number} AS day_number,
   CAST(date AS INT64) AS date_key,
   PARSE_DATE('%Y%m%d', date) AS visit_date,
   fullVisitorId AS visitor_id,
@@ -100,14 +104,20 @@ def days_between(start, end):
     return [start + timedelta(days=n) for n in range((end - start).days + 1)]
 
 
+def day_number(day):
+    return (day - FIRST_DAY).days + 1
+
+
 def load_day(client, table, source, day):
     """Replace one day's partition with a fresh copy from the public dataset."""
     key = day.strftime("%Y%m%d")
+    number = day_number(day)
     config = bigquery.QueryJobConfig(
-        destination=f"{table}${key}",
+        destination=f"{table}${number}",
         write_disposition=bigquery.WriteDisposition.WRITE_TRUNCATE,
     )
-    client.query(SELECT_DAY.format(source=source, day=key), job_config=config).result()
+    sql = SELECT_DAY.format(source=source, day=key, day_number=number)
+    client.query(sql, job_config=config).result()
     return key
 
 
