@@ -95,7 +95,7 @@ def client():
     for day in client.days:
         load_raw.load_day(client, TABLE, "test.ga_sample", day)
         # The emulator saves a partition as a separate table, so add it by hand.
-        client.query(f"INSERT INTO `{TABLE}` SELECT * FROM `{TABLE}${day:%Y%m%d}`").result()
+        client.query(f"INSERT INTO `{TABLE}` SELECT * FROM `{TABLE}${load_raw.day_number(day)}`").result()
     for name in ("01_facts_and_dimensions", "02_daily_channel", "03_features"):
         client.query((SQL / f"{name}.sql").read_text()).result()
     return client

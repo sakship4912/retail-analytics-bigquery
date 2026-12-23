@@ -50,7 +50,7 @@ flowchart LR
 
 ## Design choices
 
-- **Integer partitions.** Tables are partitioned on `date_key`, a number such as `20170801`. The free BigQuery sandbox deletes date partitions older than 60 days, which would be all of this data. Integer partitions do not expire, and queries skip them in the same way.
+- **Integer partitions.** Tables are partitioned on `day_number`, where 1 August 2016 is day 1. The free BigQuery sandbox deletes date partitions older than 60 days, which would be all of this data. Integer partitions do not expire, and queries skip them in the same way.
 - **Safe to re-run.** Each day replaces its own partition, so loading a day twice does not duplicate it.
 - **Visits past midnight.** Google Analytics stores them as two rows. `fct_sessions` joins them into one.
 - **No leaks.** The model sees only the first visit. It trains on visitors before May 2017 and is tested on May and June. Later visitors are left out because the data ends before their 30 days are up.

@@ -5,12 +5,13 @@ CREATE SCHEMA IF NOT EXISTS shop OPTIONS (location = 'US');
 -- Google Analytics splits a visit that runs past midnight into two rows, one per
 -- day, with the same visitor and visit id. GROUP BY joins the parts back together.
 CREATE OR REPLACE TABLE shop.fct_sessions
-PARTITION BY RANGE_BUCKET(date_key, GENERATE_ARRAY(20160801, 20170802, 1))
+PARTITION BY RANGE_BUCKET(day_number, GENERATE_ARRAY(1, 367, 1))
 CLUSTER BY country, device
 AS
 SELECT
   CONCAT(visitor_id, '-', CAST(visit_id AS STRING)) AS session_id,
   visitor_id,
+  MIN(day_number) AS day_number,
   MIN(date_key) AS date_key,
   MIN(visit_date) AS visit_date,
   MIN(started_at) AS started_at,
@@ -33,13 +34,14 @@ GROUP BY session_id, visitor_id;
 -- FACT: one row per product in one order.
 -- Revenue is stored in millionths of a dollar, so divide by one million.
 CREATE OR REPLACE TABLE shop.fct_order_items
-PARTITION BY RANGE_BUCKET(date_key, GENERATE_ARRAY(20160801, 20170802, 1))
+PARTITION BY RANGE_BUCKET(day_number, GENERATE_ARRAY(1, 367, 1))
 AS
 SELECT
   item.order_id,
   IFNULL(item.product_sku, 'unknown') AS product_sku,
   MIN(CONCAT(s.visitor_id, '-', CAST(s.visit_id AS STRING))) AS session_id,
   MIN(s.visitor_id) AS visitor_id,
+  MIN(s.day_number) AS day_number,
   MIN(s.date_key) AS date_key,
   SUM(item.quantity) AS quantity,
   SUM(item.revenue_micros) / 1000000 AS revenue
@@ -78,6 +80,7 @@ QUALIFY ROW_NUMBER() OVER (PARTITION BY visitor_id ORDER BY started_at, session_
 CREATE OR REPLACE TABLE shop.dim_date AS
 SELECT
   CAST(FORMAT_DATE('%Y%m%d', day) AS INT64) AS date_key,
+  DATE_DIFF(day, DATE '2016-08-01', DAY) + 1 AS day_number,
   day AS calendar_date,
   EXTRACT(YEAR FROM day) AS year,
   EXTRACT(QUARTER FROM day) AS quarter,

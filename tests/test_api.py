@@ -1,5 +1,8 @@
 import json
 import math
+import re
+from datetime import date
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -7,6 +10,7 @@ from fastapi.testclient import TestClient
 from api import main
 from api.scoring import CATEGORIES, NUMBERS, probability
 from export_model import biggest_difference, build_model
+from load_raw import CREATE_TABLE, FIRST_DAY, LAST_DAY, day_number
 from scan_test import saving_percent
 
 VISIT = {
@@ -78,3 +82,18 @@ def test_export_notices_when_scores_differ():
 
 def test_saving_percent():
     assert saving_percent(1000, 20) == 98.0
+
+
+def test_every_day_has_a_partition():
+    sql = CREATE_TABLE + Path("sql/01_facts_and_dimensions.sql").read_text()
+    ranges = re.findall(r"GENERATE_ARRAY\((\d+), (\d+), 1\)", sql)
+    assert len(ranges) == 3
+    for start, end in ranges:  # the end is not included
+        assert int(start) == day_number(FIRST_DAY) and int(end) == day_number(LAST_DAY) + 1
+        assert int(end) - int(start) == 366 <= 10_000
+
+
+def test_scan_test_covers_the_week_it_names():
+    sql = Path("sql/05_scan_test.sql").read_text()
+    week = f"BETWEEN {day_number(date(2017, 7, 24))} AND {day_number(date(2017, 7, 30))}"
+    assert sql.count(week) == 2
