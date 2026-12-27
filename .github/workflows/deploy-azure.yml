@@ -63,8 +63,8 @@ jobs:
       - name: Check the live API
         run: |
           url="https://$(az containerapp show -n "$APP" -g "$GROUP" --query properties.configuration.ingress.fqdn -o tsv)"
-          curl -fsS --retry 12 --retry-delay 10 --retry-all-errors "$url/health" | jq -e .model_loaded
-          curl -fsS "$url/predict" -H 'content-type: application/json' -d '{
+          curl -fsS --max-time 20 --retry 12 --retry-delay 10 --retry-all-errors "$url/health" | jq -e .model_loaded
+          curl -fsS --max-time 30 "$url/predict" -H 'content-type: application/json' -d '{
             "pageviews": 14, "seconds_on_site": 620, "product_views": 4, "add_to_carts": 1,
             "channel": "Referral", "device": "desktop", "operating_system": "Macintosh", "country": "United States"
           }' | jq -e .probability
